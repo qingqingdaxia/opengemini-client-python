@@ -133,9 +133,11 @@ class MeasurementTest(unittest.TestCase):
 
     def test_drop_measurement_success(self):
         with test_utils.get_test_default_client() as cli:
-            cli.create_database('m_test')
+            # use a dedicated database: m_test is dropped asynchronously by another test and
+            # querying it right after the drop returns "database(m_test) is being delete"
+            cli.create_database('m_drop_test')
             cli.create_measurement(measurement=Measurement(
-                database="m_test",
+                database="m_drop_test",
                 measurement="m1",
                 retention_policy="",
                 tags=["tag1"],
@@ -145,12 +147,12 @@ class MeasurementTest(unittest.TestCase):
                 index_type=IndexType.IndexTypeText,
                 index_list=["field_str"]
             ))
-            cli.drop_measurement("m_test", "", "m1")
+            cli.drop_measurement("m_drop_test", "", "m1")
             ms = cli.show_measurements(condition=MeasurementCondition(
-                database="m_test",
+                database="m_drop_test",
                 Operator=ComparisonOperator.Match,
                 Value="/m/"
             ))
             print(ms)
             self.assertEqual(0, len(ms))
-            cli.drop_database("m_test")
+            cli.drop_database("m_drop_test")

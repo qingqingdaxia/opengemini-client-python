@@ -186,3 +186,46 @@ if __name__ == "__main__":
         print(f"write points failed, {error}")
 
 ```
+
+Async usage (httpx based, for FastAPI / asyncio):
+
+```python
+import asyncio
+
+from opengemini_client import Address, AsyncClient, Config, Query, AuthConfig, AuthType
+
+
+async def test_query():
+    config = Config(address=[Address(host='127.0.0.1', port=8086)])
+    async with AsyncClient(config) as cli:
+        res = await cli.query(Query(database='test', command='SHOW MEASUREMENTS',
+                                    retention_policy=''))
+        for result in res.results:
+            for s in result.series:
+                print(f"name={s.name}, tags={s.tags}, columns={s.columns}, values={s.values}")
+
+
+if __name__ == "__main__":
+    asyncio.run(test_query())
+```
+
+The async client requires the optional `httpx` dependency:
+
+```bash
+pip install 'opengemini_client[async]'
+```
+
+With `tls_enabled=True` the async client verifies the server certificate using the system CA
+by default. For a self-signed cluster, either pass the CA file (`TlsConfig(ca_file="ca.crt")`)
+or skip the verification explicitly:
+
+```python
+from opengemini_client import Address, AsyncClient, Config, TlsConfig
+
+config = Config(address=[Address(host='127.0.0.1', port=8443)],
+                tls_enabled=True,
+                tls_config=TlsConfig(insecure_skip_verify=True))
+```
+
+Note: the sync `Client` keeps its historical behavior and skips the certificate verification
+when `tls_enabled=True` is set without `tls_config`.

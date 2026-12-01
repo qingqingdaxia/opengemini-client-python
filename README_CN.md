@@ -186,3 +186,44 @@ if __name__ == "__main__":
         print(f"write points failed, {error}")
 
 ```
+
+异步用法（基于 httpx，适用于 FastAPI / asyncio）：
+
+```python
+import asyncio
+
+from opengemini_client import Address, AsyncClient, Config, Query, AuthConfig, AuthType
+
+
+async def test_query():
+    config = Config(address=[Address(host='127.0.0.1', port=8086)])
+    async with AsyncClient(config) as cli:
+        res = await cli.query(Query(database='test', command='SHOW MEASUREMENTS',
+                                    retention_policy=''))
+        for result in res.results:
+            for s in result.series:
+                print(f"name={s.name}, tags={s.tags}, columns={s.columns}, values={s.values}")
+
+
+if __name__ == "__main__":
+    asyncio.run(test_query())
+```
+
+异步客户端依赖可选的 `httpx`：
+
+```bash
+pip install 'opengemini_client[async]'
+```
+
+开启 `tls_enabled=True` 时，异步客户端默认使用系统 CA 校验服务端证书。若集群使用自签证书，可以传入
+CA 文件（`TlsConfig(ca_file="ca.crt")`），或显式跳过校验：
+
+```python
+from opengemini_client import Address, AsyncClient, Config, TlsConfig
+
+config = Config(address=[Address(host='127.0.0.1', port=8443)],
+                tls_enabled=True,
+                tls_config=TlsConfig(insecure_skip_verify=True))
+```
+
+注意：同步 `Client` 在 `tls_enabled=True` 且未配置 `tls_config` 时仍保持跳过校验的历史行为。

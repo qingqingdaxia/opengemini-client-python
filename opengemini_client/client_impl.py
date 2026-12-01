@@ -371,10 +371,12 @@ class OpenGeminiDBClient(Client, ABC):
         if result.error is not None:
             raise HTTPError(f"show_measurements error result, error: {result.error}")
         measurements = []
-        if len(result.results) == 0 or len(result.results[0].series) == 0:
+        if len(result.results) == 0:
             return measurements
         if result.results[0].error is not None:
             raise HTTPError(f"show_measurements error result, error: {result.results[0].error}")
+        if len(result.results[0].series) == 0:
+            return measurements
         for v in result.results[0].series[0].values:
             if isinstance(v[0], str):
                 measurements.append(str(v[0]))

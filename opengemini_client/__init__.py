@@ -12,6 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import importlib
+from typing import TYPE_CHECKING
+
 from .client_impl import OpenGeminiDBClient as Client
 
 from .models import (
@@ -43,3 +46,37 @@ from .measurement import (
     Measurement,
     MeasurementCondition
 )
+
+if TYPE_CHECKING:
+    from .async_client_impl import AsyncOpenGeminiDBClient as AsyncClient
+
+# httpx is an optional dependency, so the async client is imported on first use
+_LAZY_IMPORTS = {
+    "AsyncClient": (".async_client_impl", "AsyncOpenGeminiDBClient"),
+}
+
+
+def __getattr__(name):
+    """
+    import AsyncClient lazily, it is the only public name which requires httpx
+    """
+    target = _LAZY_IMPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    module_name, attr_name = target
+    try:
+        module = importlib.import_module(module_name, __name__)
+    except ModuleNotFoundError as exc:
+        raise ImportError(
+            "async client requires the optional dependency httpx, "
+            "install it with: pip install 'opengemini_client[async]'"
+        ) from exc
+
+    value = getattr(module, attr_name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(_LAZY_IMPORTS))

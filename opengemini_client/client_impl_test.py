@@ -14,9 +14,13 @@
 
 import datetime
 import unittest
+from unittest import mock
+
+from requests import HTTPError
 
 from opengemini_client import client_impl
 from opengemini_client import models
+from opengemini_client.measurement import MeasurementCondition
 
 
 class TestClient(unittest.TestCase):
@@ -82,3 +86,54 @@ class TestResolveQueryBody(unittest.TestCase):
         series = query_result.results[0].series
         self.assertEqual(len(series), 1)
         self.assertEqual(series[0].tags, {})
+
+
+class TestShowMeasurements(unittest.TestCase):
+
+    def _client_with_result(self, result):
+        cli = client_impl.OpenGeminiDBClient(models.Config(
+            address=[models.Address(host='127.0.0.1', port=8086)]))
+        cli.query = mock.Mock(return_value=result)
+        return cli
+
+    @staticmethod
+    def _condition():
+        return MeasurementCondition(database='db0')
+
+    def test_show_measurements_success(self):
+        result = models.QueryResult(results=[models.SeriesResult(
+            series=[models.Series(name='measurements', columns=['name'],
+                                  values=[['m0'], ['m1']])])])
+        cli = self._client_with_result(result)
+        try:
+            measurements = cli.show_measurements(self._condition())
+        finally:
+            cli.close()
+
+        self.assertEqual(measurements, ['m0', 'm1'])
+
+    def test_show_measurements_raises_on_result_error(self):
+        result = models.QueryResult(results=[models.SeriesResult(error='database not found')])
+        cli = self._client_with_result(result)
+        try:
+            with self.assertRaises(HTTPError) as ctx:
+                cli.show_measurements(self._condition())
+        finally:
+            cli.close()
+
+        self.assertIn('database not found', str(ctx.exception))
+
+    def test_show_measurements_empty_results(self):
+        cli = self._client_with_result(models.QueryResult())
+        try:
+            self.assertEqual(cli.show_measurements(self._condition()), [])
+        finally:
+            cli.close()
+
+    def test_show_measurements_empty_series(self):
+        result = models.QueryResult(results=[models.SeriesResult()])
+        cli = self._client_with_result(result)
+        try:
+            self.assertEqual(cli.show_measurements(self._condition()), [])
+        finally:
+            cli.close()

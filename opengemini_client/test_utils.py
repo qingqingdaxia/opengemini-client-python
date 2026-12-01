@@ -16,10 +16,19 @@ from opengemini_client import client_impl
 from opengemini_client import models
 
 
+def _default_test_config():
+    return models.Config(address=[models.Address(host='127.0.0.1', port=8086)],
+                         grpc_config=models.GrpcConfig(
+                             address=[models.Address(host='127.0.0.1', port=8305)],
+                         ))
+
+
 def get_test_default_client():
-    cfg = models.Config(address=[models.Address(host='127.0.0.1', port=8086)],
-                        grpc_config=models.GrpcConfig(
-                            address=[models.Address(host='127.0.0.1', port=8305)],
-                        ))
-    cli = client_impl.OpenGeminiDBClient(cfg)
-    return cli
+    return client_impl.OpenGeminiDBClient(_default_test_config())
+
+
+def get_test_default_async_client():
+    # pylint: disable=import-outside-toplevel
+    from opengemini_client import async_client_impl
+
+    return async_client_impl.AsyncOpenGeminiDBClient(_default_test_config())

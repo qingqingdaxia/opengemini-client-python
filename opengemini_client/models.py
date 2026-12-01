@@ -43,6 +43,8 @@ class TlsConfig:
     cert_file: str = ''
     key_file: str = ''
     ca_file: str = ''
+    # skip the certificate verification, only for clusters with self-signed certificates
+    insecure_skip_verify: bool = False
 
 
 @dataclass
